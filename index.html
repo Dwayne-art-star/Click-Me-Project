@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Click Me! — The Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1: 255, 99, 132;  /* pink */
+      --bg2: 54, 162, 235;  /* blue */
+      --bg3: 75, 192, 192;  /* teal */
+      --glass: 255, 255, 255;
+      --text: 20, 24, 31;
+      --accent: 255, 214, 10; /* yellow */
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{
+      height: 100%;
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: rgba(var(--text), 0.9);
+      overflow: hidden;
+    }
+
+    /* Animated gradient background */
+    body{
+      background: radial-gradient(1200px 800px at 10% 10%, rgba(var(--bg1), .25), transparent 60%),
+                  radial-gradient(1200px 800px at 90% 10%, rgba(var(--bg2), .25), transparent 60%),
+                  radial-gradient(1200px 800px at 50% 90%, rgba(var(--bg3), .25), transparent 60%),
+                  linear-gradient(135deg, rgba(18, 31, 53, 1), rgba(27, 19, 48, 1));
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* Floating particles */
+    .floaty{
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(6px 6px at 10% 30%, rgba(255,255,255,.25) 40%, transparent 41%),
+        radial-gradient(8px 8px at 85% 20%, rgba(255,255,255,.18) 40%, transparent 41%),
+        radial-gradient(5px 5px at 35% 80%, rgba(255,255,255,.18) 40%, transparent 41%),
+        radial-gradient(7px 7px at 60% 60%, rgba(255,255,255,.12) 40%, transparent 41%);
+      filter: blur(0.3px);
+      animation: drift 30s linear infinite;
+      opacity: .6;
+    }
+    @keyframes drift { 0%{ transform: translateY(0);} 50%{ transform: translateY(-20px);} 100%{ transform: translateY(0);} }
+
+    /* App shell */
+    .wrap{
+      position: relative; z-index: 1;
+      display: grid; grid-template-rows: auto 1fr auto; height: 100%;
+      padding: clamp(12px, 2.5vmin, 24px);
+      gap: 14px;
+    }
+
+    header{
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand{
+      display: flex; align-items: center; gap: 12px; color: white;
+      text-shadow: 0 2px 12px rgba(0,0,0,.35);
+    }
+    .logo{
+      width: 44px; height: 44px; border-radius: 14px; background:
+        conic-gradient(from 210deg, rgba(var(--bg1),1), rgba(var(--bg2),1), rgba(var(--bg3),1), rgba(var(--bg1),1));
+      box-shadow: 0 8px 30px rgba(0,0,0,.35), inset 0 0 14px rgba(255,255,255,.35);
+    }
+    .brand h1{ font-family: "Space Grotesk", Inter, sans-serif; font-size: clamp(20px, 4vmin, 34px); margin: 0; letter-spacing: .4px; }
+
+    .panel{
+      backdrop-filter: blur(10px) saturate(120%);
+      background: linear-gradient(180deg, rgba(var(--glass), .16), rgba(var(--glass), .08));
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 18px; padding: clamp(12px, 2.4vmin, 20px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      color: white;
+    }
+
+    .controls{ display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .controls label{ font-size: 14px; opacity: .85; }
+    .select, .btn{
+      appearance: none; border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.1); color: white; border-radius: 12px;
+      padding: 10px 14px; font-weight: 600; letter-spacing: .2px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.25), inset 0 0 0 0 rgba(255,255,255,.25);
+      transition: transform .12s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn:hover, .select:hover{ transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 0 0 0 rgba(255,255,255,.25); }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+    .btn.primary{ background: linear-gradient(135deg, rgba(var(--bg2), .85), rgba(var(--bg1), .85)); border: none; }
+    .btn.ghost{ background: rgba(255,255,255,.08); }
+
+    .stats{
+      display: grid; grid-template-columns: repeat(4, minmax(120px,1fr)); gap: 12px; margin-top: 10px;
+    }
+    .stat{
+      background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.18);
+      display: grid; gap: 6px; place-content: center; text-align: center;
+    }
+    .stat .label{ font-size: 12px; opacity: .85; }
+    .stat .val{ font-size: clamp(20px, 4vmin, 28px); font-weight: 800; font-family: "Space Grotesk", Inter, sans-serif; }
+
+    /* Game stage */
+    .stage{
+      position: relative; overflow: hidden; border-radius: 22px; border: 1px solid rgba(255,255,255,.25);
+      background: radial-gradient(800px 600px at 50% 50%, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: inset 0 10px 40px rgba(0,0,0,.35);
+      min-height: 420px;
+    }
+
+    /* Click target */
+    .target{
+      position: absolute; display: inline-grid; place-items: center; width: 120px; height: 120px;
+      border-radius: 999px; cursor: pointer; user-select: none; outline: none; border: none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(255,255,255,.7) 40%, rgba(255,255,255,.2) 70%),
+                  conic-gradient(from 180deg, rgba(var(--bg1), .95), rgba(var(--bg2), .95), rgba(var(--bg3), .95), rgba(var(--bg1), .95));
+      box-shadow: 0 14px 40px rgba(0,0,0,.35), inset 0 -6px 14px rgba(0,0,0,.2), inset 0 2px 20px rgba(255,255,255,.4);
+      transform: translate(-50%, -50%) scale(0.9);
+      transition: transform .12s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease;
+    }
+    .target:hover{ transform: translate(-50%, -50%) scale(0.95); }
+    .target:active{ transform: translate(-50%, -50%) scale(0.88); }
+    .target span{
+      font-family: "Space Grotesk", Inter, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: .3px;
+      color: rgba(20,24,31,.85);
+    }
+
+    /* Toast */
+    .toast{ position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+      background: rgba(0,0,0,.5); color: white; padding: 10px 16px; border-radius: 999px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+    .toast.show{ opacity: 1; transform: translateX(-50%) translateY(4px); }
+
+    /* Footer */
+    footer{ color: rgba(255,255,255,.8); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .note{ font-size: 13px; opacity: .9; }
+    .links{ display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip{ background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: white; padding: 6px 10px; border-radius: 999px; font-size: 12px; text-decoration: none; }
+
+    /* Responsive tweaks */
+    @media (max-width: 720px){
+      .stats{ grid-template-columns: repeat(2, 1fr); }
+      .stage{ min-height: 360px; }
+      .target{ width: 100px; height: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="floaty" aria-hidden="true"></div>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>Click Me! <span style="opacity:.85;font-weight:600">— Speed Tapper</span></h1>
+      </div>
+      <div class="panel" role="region" aria-label="Game controls">
+        <div class="controls">
+          <label for="duration">Duration</label>
+          <select id="duration" class="select" aria-label="Choose game duration">
+            <option value="30">30s</option>
+            <option value="45">45s</option>
+            <option value="60" selected>60s</option>
+          </select>
+
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty" class="select" aria-label="Choose difficulty">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+            <option value="insane">Insane</option>
+          </select>
+
+          <button class="btn primary" id="startBtn">Start</button>
+          <button class="btn ghost" id="pauseBtn" disabled>Pause</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+        <div class="stats" role="status" aria-live="polite">
+          <div class="stat"><div class="label">Score</div><div class="val" id="scoreVal">0</div></div>
+          <div class="stat"><div class="label">Combo</div><div class="val" id="comboVal">x0</div></div>
+          <div class="stat"><div class="label">Time Left</div><div class="val" id="timeVal">60.0</div></div>
+          <div class="stat"><div class="label">Best (Local)</div><div class="val" id="bestVal">0</div></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="panel stage" id="stage" role="application" aria-label="Game stage">
+      <button class="target" id="target" aria-label="Click me" title="Click me"><span>Click Me!</span></button>
+      <canvas id="confetti" aria-hidden="true"></canvas>
+      <div class="toast" id="toast">Nice!</div>
+    </main>
+
+    <footer>
+      <div class="note">Tip: Hitting fast without missing builds your combo for bonus points. Space/Enter also clicks the target when focused.</div>
+      <div class="links">
+        <span class="chip">Made with ❤ and vanilla JS</span>
+        <a class="chip" href="#" id="shareBtn" title="Share your score">Share Score</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // --- Utility helpers ---
+    const $ = sel => document.querySelector(sel);
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    const rnd = (min, max) => Math.random() * (max - min) + min;
+
+    // --- Elements ---
+    const stage = $('#stage');
+    const target = $('#target');
+    const timeVal = $('#timeVal');
+    const scoreVal = $('#scoreVal');
+    const comboVal = $('#comboVal');
+    const bestVal = $('#bestVal');
+    const startBtn = $('#startBtn');
+    const pauseBtn = $('#pauseBtn');
+    const resetBtn = $('#resetBtn');
+    const durationSel = $('#duration');
+    const difficultySel = $('#difficulty');
+    const toast = $('#toast');
+    const confettiCanvas = $('#confetti');
+    const ctx = confettiCanvas.getContext('2d');
+    let W, H; // canvas size
+
+    // --- Game state ---
+    const state = {
+      running: false,
+      paused: false,
+      duration: 60,
+      timeLeft: 60,
+      score: 0,
+      combo: 0,
+      miss: 0,
+      difficulty: 'normal',
+      lastClick: 0,
+    };
+
+    function setBest(n){
+      const key = 'clickme_best';
+      const prev = Number(localStorage.getItem(key) || 0);
+      if(n > prev){ localStorage.setItem(key, String(n)); }
+      bestVal.textContent = String(Number(localStorage.getItem(key) || 0));
+    }
+
+    // Fit canvas
+    function fitCanvas(){
+      const rect = stage.getBoundingClientRect();
+      confettiCanvas.width = W = Math.floor(rect.width);
+      confettiCanvas.height = H = Math.floor(rect.height);
+      confettiCanvas.style.width = rect.width + 'px';
+      confettiCanvas.style.height = rect.height + 'px';
+      confettiCanvas.style.position = 'absolute';
+      confettiCanvas.style.left = '0';
+      confettiCanvas.style.top = '0';
+      confettiCanvas.style.pointerEvents = 'none';
+    }
+    window.addEventListener('resize', fitCanvas);
+
+    // --- Confetti system ---
+    const confetti = [];
+    function spawnBurst(x, y, amount = 18){
+      for(let i=0;i<amount;i++){
+        confetti.push({
+          x, y,
+          vx: Math.cos((i/amount)*Math.PI*2) * rnd(2,5),
+          vy: Math.sin((i/amount)*Math.PI*2) * rnd(2,5) - rnd(2,6),
+          life: rnd(40,70),
+          size: rnd(2,4),
+          rot: rnd(0, Math.PI*2),
+          vr: rnd(-0.2, 0.2),
+        });
+      }
+    }
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+      confetti.forEach(p=>{
+        p.vy += 0.12; // gravity
+        p.x += p.vx; p.y += p.vy;
+        p.rot += p.vr; p.life -= 1;
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.life / 70);
+        // alternate colors using the theme vars
+        const c = [
+          `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--bg1')},1)`,
+          `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--bg2')},1)`,
+          `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--bg3')},1)`,
+          'rgba(255,255,255,0.9)'
+        ][Math.floor(Math.random()*4)];
+        ctx.fillStyle = c;
+        ctx.fillRect(-p.size, -p.size, p.size*2, p.size*2);
+        ctx.restore();
+      });
+      for(let i=confetti.length-1;i>=0;i--){ if(confetti[i].life<=0 || confetti[i].y>H+20) confetti.splice(i,1); }
+      requestAnimationFrame(tick);
+    }
+
+    // --- Audio (WebAudio for tiny blips) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function blip(freq=880, time=0.06){
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.value = 0.08; o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      const now = audioCtx.currentTime; g.gain.exponentialRampToValueAtTime(0.0001, now + time);
+      o.stop(now + time);
+    }
+    function missSound(){ blip(180, .08); }
+
+    // --- Gameplay mechanics ---
+    const DIFF = {
+      easy:    { moveEvery: 950,  radius: 56,  missPenalty: 1 },
+      normal:  { moveEvery: 750,  radius: 52,  missPenalty: 2 },
+      hard:    { moveEvery: 580,  radius: 48,  missPenalty: 3 },
+      insane:  { moveEvery: 420,  radius: 44,  missPenalty: 4 },
+    };
+
+    let moveTimer = null; let countdownTimer = null;
+
+    function placeTarget(animated=true){
+      const rect = stage.getBoundingClientRect();
+      const pad = DIFF[state.difficulty].radius + 10;
+      const x = rnd(pad, rect.width - pad);
+      const y = rnd(pad, rect.height - pad);
+      target.style.left = x + 'px';
+      target.style.top = y + 'px';
+      if(animated){ target.animate([{transform:'translate(-50%,-50%) scale(0.85)'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:130, easing:'cubic-bezier(.2,.8,.2,1)'}); }
+    }
+
+    function scheduleMove(){
+      clearTimeout(moveTimer);
+      const ms = DIFF[state.difficulty].moveEvery;
+      moveTimer = setTimeout(()=>{ placeTarget(true); scheduleMove(); }, ms);
+    }
+
+    function start(){
+      if(state.running){ return; }
+      audioCtx.resume?.();
+      state.running = true; state.paused = false;
+      state.duration = Number(durationSel.value);
+      state.timeLeft = state.duration; state.score = 0; state.combo = 0; state.miss = 0; updateHud();
+      target.disabled = false; pauseBtn.disabled = false; startBtn.disabled = true;
+      placeTarget(false); scheduleMove();
+      countdownTimer = setInterval(()=>{
+        if(!state.paused){
+          state.timeLeft = Math.max(0, state.timeLeft - 0.1);
+          timeVal.textContent = state.timeLeft.toFixed(1);
+          if(state.timeLeft <= 0){ end(); }
+        }
+      }, 100);
+      toastIt('Go!');
+    }
+
+    function end(){
+      clearTimeout(moveTimer); clearInterval(countdownTimer);
+      state.running = false; pauseBtn.disabled = true; startBtn.disabled = false;
+      setBest(state.score);
+      toastIt(`Time! Score: ${state.score}`);
+      spawnBurst(W/2, H*0.3, 48);
+    }
+
+    function pause(){
+      if(!state.running) return;
+      state.paused = !state.paused;
+      pauseBtn.textContent = state.paused ? 'Resume' : 'Pause';
+      toastIt(state.paused ? 'Paused' : 'Resumed');
+    }
+
+    function reset(){
+      clearTimeout(moveTimer); clearInterval(countdownTimer);
+      state.running = false; state.paused = false; state.score = 0; state.combo = 0; state.timeLeft = Number(durationSel.value);
+      startBtn.disabled = false; pauseBtn.disabled = true; pauseBtn.textContent = 'Pause';
+      updateHud(); placeTarget(false);
+    }
+
+    function updateHud(){
+      scoreVal.textContent = String(state.score);
+      comboVal.textContent = 'x' + state.combo;
+      timeVal.textContent = state.timeLeft.toFixed(1);
+    }
+
+    // Scoring
+    function scoreClick(clientX, clientY){
+      if(!state.running || state.paused) return;
+      const now = performance.now();
+      const diff = now - state.lastClick; state.lastClick = now;
+      // Increase combo if fast enough
+      if(diff < 900){ state.combo = clamp(state.combo + 1, 0, 999); }
+      else { state.combo = 0; }
+      const base = 10; const bonus = Math.floor(state.combo * 0.6);
+      state.score += base + bonus;
+      spawnBurst(clientX - stage.getBoundingClientRect().left, clientY - stage.getBoundingClientRect().top, 22 + Math.min(40, state.combo));
+      blip(480 + Math.min(820, state.combo * 16), .05);
+      updateHud();
+      placeTarget(true);
+    }
+
+    function penalizeMiss(){
+      if(!state.running || state.paused) return;
+      state.combo = 0; state.miss += 1; updateHud();
+      missSound();
+      // small shake
+      stage.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}], {duration:220});
+      toastIt(`Miss -${DIFF[state.difficulty].missPenalty}s`);
+      state.timeLeft = Math.max(0, state.timeLeft - DIFF[state.difficulty].missPenalty);
+    }
+
+    // Toast helper
+    let toastT;
+    function toastIt(msg){
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(toastT); toastT = setTimeout(()=> toast.classList.remove('show'), 900);
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', start);
+    pauseBtn.addEventListener('click', pause);
+    resetBtn.addEventListener('click', reset);
+    difficultySel.addEventListener('change', e=>{ state.difficulty = e.target.value; placeTarget(false); scheduleMove(); });
+
+    target.addEventListener('click', e=> scoreClick(e.clientX, e.clientY));
+    target.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); const r = target.getBoundingClientRect(); scoreClick(r.left + r.width/2, r.top + r.height/2); }});
+
+    stage.addEventListener('click', e=>{ if(e.target !== target) penalizeMiss(); });
+
+    // Share
+    $('#shareBtn').addEventListener('click', async e=>{
+      e.preventDefault();
+      const text = `I scored ${state.score} in Click Me! Can you beat me?`;
+      if(navigator.share){ try{ await navigator.share({ text, title: 'Click Me! — Score' }); } catch{} }
+      else { navigator.clipboard?.writeText(text); toastIt('Score copied!'); }
+    });
+
+    // Startup
+    function init(){
+      setBest(0); fitCanvas(); tick(); placeTarget(false); updateHud();
+      state.difficulty = difficultySel.value; state.timeLeft = Number(durationSel.value);
+    }
+    init();
+  </script>
+</body>
+</html>
